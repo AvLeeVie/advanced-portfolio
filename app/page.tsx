@@ -634,32 +634,6 @@ export default function Home() {
           className="scroll-mt-28"
         >
           <h3 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>02. Visual matrix</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <article className={`theme-box sm:col-span-2 sm:row-span-1 lg:col-span-2 lg:row-span-2 rounded-2xl border-2 border-dashed p-4 sm:p-6 transition-colors ${isDarkMode ? 'duration-[300ms] bg-[#080f26]/40 border-blue-900/50 text-blue-700' : 'duration-[2000ms] bg-white border-slate-200 text-slate-800 shadow-sm'}`}>
-              <h4 className="text-xl font-semibold mb-3">Systems & UI concepts</h4>
-              <p className={`text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
-                Design explorations for polished overlays, HUD layouts, and readable visual systems that support gameplay clarity.
-              </p>
-            </article>
-            <article className={`theme-box rounded-2xl border-2 border-dashed p-4 sm:p-6 transition-colors ${isDarkMode ? 'duration-[300ms] bg-[#080f26]/40 border-blue-900/50 text-blue-200' : 'duration-[2000ms] bg-white border-slate-300 text-slate-900 shadow-sm'}`}>
-              <h4 className="text-lg font-semibold mb-2">Prototype visuals</h4>
-              <p className={`text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
-                Early in-engine assets and motion explorations that show character movement, scene flow, and interaction polish.
-              </p>
-            </article>
-            <article className={`theme-box rounded-2xl border-2 border-dashed p-6 transition-colors ${isDarkMode ? 'duration-[300ms] bg-[#080f26]/40 border-blue-900/50 text-blue-200' : 'duration-[2000ms] bg-white border-slate-300 text-slate-900 shadow-sm'}`}>
-              <h4 className="text-lg font-semibold mb-2">Gameplay mood</h4>
-              <p className={`text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
-                Visual mood boards and colour studies that explore atmosphere, lighting, and player focus for every scene.
-              </p>
-            </article>
-            <article className={`theme-box rounded-2xl border-2 border-dashed p-6 transition-colors ${isDarkMode ? 'duration-[300ms] bg-[#080f26]/40 border-blue-900/50 text-blue-200' : 'duration-[2000ms] bg-white border-slate-300 text-slate-900 shadow-sm'}`}>
-              <h4 className="text-lg font-semibold mb-2">Design process</h4>
-              <p className={`text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
-                Iteration notes, wireframes, and feature breakdowns showing how each visual system was planned and refined.
-              </p>
-            </article>
-          </div>
         </motion.section>
 
         <motion.section
@@ -752,6 +726,7 @@ export default function Home() {
             </aside>
           </div>
         </motion.section>
+        <div aria-hidden="true" className="h-[50vh] shrink-0 sm:h-[65vh]" />
       </main>
     </div>
   );
