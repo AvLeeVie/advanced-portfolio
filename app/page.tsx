@@ -7,18 +7,19 @@ import Particles from "react-tsparticles";
 import { loadSlim } from "tsparticles-slim";
 import Image from 'next/image';
 import { motion, useInView } from 'framer-motion';
+import ChristmasHandTracking from '../components/ChristmasHandTracking';
+import { createChristmasField, type ChristmasShape } from '../components/christmasShapes';
 
 export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [cursorPosition, setCursorPosition] = useState(() =>
-    typeof window !== "undefined" ? { x: window.innerWidth / 2, y: window.innerHeight / 2 } : { x: 0, y: 0 }
-  );
+  const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number } | null>(null);
   const [isCursorActive, setIsCursorActive] = useState(true);
   const heroRef = useRef<HTMLDivElement>(null);
   const projectsRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
   const achievementsRef = useRef<HTMLDivElement>(null);
   const galaxyContainerRef = useRef<HTMLDivElement>(null);
+  const holidayShapeRef = useRef<ChristmasShape | null>(null);
 
   const heroInView = useInView(heroRef, { amount: 0.2, once: false });
   const projectsInView = useInView(projectsRef, { amount: 0.2, once: false });
@@ -83,7 +84,7 @@ export default function Home() {
     let angle = 0;
 
     const drift = () => {
-      setCursorPosition((prev) => {
+      setCursorPosition(() => {
         const radius = 90 + Math.sin(angle * 1.4) * 35;
         const nextX = window.innerWidth / 2 + Math.cos(angle) * radius;
         const nextY = window.innerHeight / 2 + Math.sin(angle * 0.8) * radius * 0.6;
@@ -99,6 +100,10 @@ export default function Home() {
 
   const particlesInit = useCallback(async (engine: any) => {
     await loadSlim(engine);
+  }, []);
+
+  const updateHolidayShape = useCallback((shape: ChristmasShape | null) => {
+    holidayShapeRef.current = shape;
   }, []);
 
   useEffect(() => {
@@ -137,6 +142,12 @@ export default function Home() {
     let geometry: THREE.BufferGeometry | null = null;
     let basePositions: Float32Array | null = null;
     let explodeDirections: Float32Array | null = null;
+    const galaxyColors = new Float32Array(parameters.count * 3);
+    let activeHolidayShape: ChristmasShape | null = null;
+    let holidayField: ReturnType<typeof createChristmasField> | null = null;
+    let transitionFromPositions: Float32Array | null = null;
+    let transitionFromColors: Float32Array | null = null;
+    let transitionStartedAt = 0;
 
     const timeline = {
       spiral: 14,
@@ -204,6 +215,9 @@ export default function Home() {
         colors[i3] = mixedColor.r;
         colors[i3 + 1] = mixedColor.g;
         colors[i3 + 2] = mixedColor.b;
+        galaxyColors[i3] = mixedColor.r;
+        galaxyColors[i3 + 1] = mixedColor.g;
+        galaxyColors[i3 + 2] = mixedColor.b;
       }
 
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -241,9 +255,14 @@ export default function Home() {
         const radius = Math.sqrt(baseX * baseX + baseZ * baseZ);
         const mixedColor = colorInside.clone();
         mixedColor.lerp(colorOutside, radius / parameters.radius);
-        array[i3] = mixedColor.r;
-        array[i3 + 1] = mixedColor.g;
-        array[i3 + 2] = mixedColor.b;
+        galaxyColors[i3] = mixedColor.r;
+        galaxyColors[i3 + 1] = mixedColor.g;
+        galaxyColors[i3 + 2] = mixedColor.b;
+        if (!activeHolidayShape) {
+          array[i3] = mixedColor.r;
+          array[i3 + 1] = mixedColor.g;
+          array[i3 + 2] = mixedColor.b;
+        }
       }
 
       colors.needsUpdate = true;
@@ -255,6 +274,7 @@ export default function Home() {
     const updateGalaxy = () => {
       if (!geometry || !points || !basePositions || !explodeDirections) return;
       const elapsed = (performance.now() - startTime) / 1000;
+      const now = performance.now();
       const cycleTime = elapsed % cycleLength;
       let phaseProgress = 0;
       let phase = 'spiral';
@@ -275,7 +295,24 @@ export default function Home() {
 
       const positions = geometry.getAttribute('position') as THREE.BufferAttribute;
       const array = positions.array as Float32Array;
+      const colorAttribute = geometry.getAttribute('color') as THREE.BufferAttribute;
+      const colorArray = colorAttribute.array as Float32Array;
       const eased = easeInOut(Math.min(Math.max(phaseProgress, 0), 1));
+      const requestedShape = holidayShapeRef.current;
+
+      if (requestedShape !== activeHolidayShape) {
+        transitionFromPositions = array.slice();
+        transitionFromColors = colorArray.slice();
+        activeHolidayShape = requestedShape;
+        holidayField = requestedShape
+          ? createChristmasField(requestedShape, parameters.count, camera.aspect)
+          : null;
+        transitionStartedAt = now;
+      }
+
+      const shapeBlend = Math.min((now - transitionStartedAt) / 1100, 1);
+      const fromPositions = transitionFromPositions;
+      const fromColors = transitionFromColors;
 
       for (let i = 0; i < parameters.count; i += 1) {
         const i3 = i * 3;
@@ -289,23 +326,24 @@ export default function Home() {
         const baseAngle = Math.atan2(baseZ, baseX);
         const rotateAngle = baseAngle + elapsed * 0.42 + baseRadius * 0.0014;
 
+        let targetX: number;
+        let targetY: number;
+        let targetZ: number;
+
         if (phase === 'spiral') {
-          array[i3] = Math.cos(rotateAngle) * baseRadius;
-          array[i3 + 1] = baseY + Math.sin(elapsed * 0.76 + baseRadius * 0.014) * 0.55;
-          array[i3 + 2] = Math.sin(rotateAngle) * baseRadius;
+          targetX = Math.cos(rotateAngle) * baseRadius;
+          targetY = baseY + Math.sin(elapsed * 0.76 + baseRadius * 0.014) * 0.55;
+          targetZ = Math.sin(rotateAngle) * baseRadius;
         } else if (phase === 'collapse') {
           const radius = baseRadius * (1 - eased);
-          array[i3] = Math.cos(rotateAngle) * radius;
-          array[i3 + 1] = baseY * (1 - eased * 0.95);
-          array[i3 + 2] = Math.sin(rotateAngle) * radius;
+          targetX = Math.cos(rotateAngle) * radius;
+          targetY = baseY * (1 - eased * 0.95);
+          targetZ = Math.sin(rotateAngle) * radius;
         } else if (phase === 'bigbang') {
           const spread = explosionPeak * eased;
-          const targetX = dirX * spread;
-          const targetY = dirY * spread * 0.95;
-          const targetZ = dirZ * spread;
-          array[i3] = targetX;
-          array[i3 + 1] = targetY;
-          array[i3 + 2] = targetZ;
+          targetX = dirX * spread;
+          targetY = dirY * spread * 0.95;
+          targetZ = dirZ * spread;
         } else {
           const explosionX = dirX * explosionPeak;
           const explosionY = dirY * explosionPeak * 0.95;
@@ -313,17 +351,45 @@ export default function Home() {
           const spiralX = Math.cos(rotateAngle) * baseRadius;
           const spiralY = baseY;
           const spiralZ = Math.sin(rotateAngle) * baseRadius;
-          array[i3] = explosionX * (1 - eased) + spiralX * eased;
-          array[i3 + 1] = explosionY * (1 - eased) + spiralY * eased;
-          array[i3 + 2] = explosionZ * (1 - eased) + spiralZ * eased;
+          targetX = explosionX * (1 - eased) + spiralX * eased;
+          targetY = explosionY * (1 - eased) + spiralY * eased;
+          targetZ = explosionZ * (1 - eased) + spiralZ * eased;
+        }
+
+        const holidayIndex = holidayField ? i3 : -1;
+        const endX = holidayField ? holidayField.positions[holidayIndex] : targetX;
+        const endY = holidayField ? holidayField.positions[holidayIndex + 1] : targetY;
+        const endZ = holidayField ? holidayField.positions[holidayIndex + 2] : targetZ;
+        array[i3] = fromPositions ? fromPositions[i3] + (endX - fromPositions[i3]) * shapeBlend : endX;
+        array[i3 + 1] = fromPositions ? fromPositions[i3 + 1] + (endY - fromPositions[i3 + 1]) * shapeBlend : endY;
+        array[i3 + 2] = fromPositions ? fromPositions[i3 + 2] + (endZ - fromPositions[i3 + 2]) * shapeBlend : endZ;
+
+        if (holidayField || fromColors) {
+          const colorEndR = holidayField ? holidayField.colors[holidayIndex] : galaxyColors[i3];
+          const colorEndG = holidayField ? holidayField.colors[holidayIndex + 1] : galaxyColors[i3 + 1];
+          const colorEndB = holidayField ? holidayField.colors[holidayIndex + 2] : galaxyColors[i3 + 2];
+          colorArray[i3] = fromColors ? fromColors[i3] + (colorEndR - fromColors[i3]) * shapeBlend : colorEndR;
+          colorArray[i3 + 1] = fromColors ? fromColors[i3 + 1] + (colorEndG - fromColors[i3 + 1]) * shapeBlend : colorEndG;
+          colorArray[i3 + 2] = fromColors ? fromColors[i3 + 2] + (colorEndB - fromColors[i3 + 2]) * shapeBlend : colorEndB;
         }
       }
 
       positions.needsUpdate = true;
-      points.rotation.y += 0.0022;
-      points.rotation.x += 0.00065;
+      if (holidayField) {
+        colorAttribute.needsUpdate = true;
+        points.rotation.y += 0.0022;
+      } else {
+        points.rotation.y += 0.0022;
+        points.rotation.x += 0.00065;
+      }
+      const pointMaterial = points.material as THREE.PointsMaterial;
+      pointMaterial.size += ((holidayField ? 1.2 : parameters.size) - pointMaterial.size) * 0.08;
+      if (shapeBlend >= 1) {
+        transitionFromPositions = null;
+        transitionFromColors = null;
+      }
       const scale = 1 + Math.sin(elapsed * 1.2) * 0.024;
-      points.scale.setScalar(phase === 'bigbang' ? 1.06 : scale);
+      points.scale.setScalar(holidayField ? 1 : phase === 'bigbang' ? 1.06 : scale);
     };
 
     const render = () => {
@@ -340,6 +406,14 @@ export default function Home() {
       camera.aspect = newWidth / newHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(newWidth, newHeight);
+      if (activeHolidayShape && geometry) {
+        const positions = geometry.getAttribute('position').array as Float32Array;
+        const colors = geometry.getAttribute('color').array as Float32Array;
+        transitionFromPositions = positions.slice();
+        transitionFromColors = colors.slice();
+        holidayField = createChristmasField(activeHolidayShape, parameters.count, camera.aspect);
+        transitionStartedAt = performance.now();
+      }
     };
 
     window.addEventListener('resize', handleResize);
@@ -479,10 +553,10 @@ export default function Home() {
       <div
         className="pointer-events-none fixed z-[-30] rounded-full mix-blend-screen blur-[80px] opacity-70 transition-transform duration-300"
         style={{
-          width: isDarkMode ? 320 : 260,
-          height: isDarkMode ? 320 : 260,
-          left: cursorPosition.x,
-          top: cursorPosition.y,
+          width: `${isDarkMode ? 320 : 260}px`,
+          height: `${isDarkMode ? 320 : 260}px`,
+          left: cursorPosition ? `${cursorPosition.x}px` : "50vw",
+          top: cursorPosition ? `${cursorPosition.y}px` : "50vh",
           transform: 'translate(-50%, -50%)',
           background: isDarkMode
             ? 'radial-gradient(circle, rgba(125, 211, 252, 0.55) 0%, rgba(56, 189, 248, 0.25) 35%, rgba(2, 132, 199, 0.1) 60%, transparent 100%)'
@@ -496,10 +570,10 @@ export default function Home() {
       <div
         className="pointer-events-none fixed z-[-25] rounded-full blur-[70px] opacity-40"
         style={{
-          width: isDarkMode ? 180 : 140,
-          height: isDarkMode ? 180 : 140,
-          left: cursorPosition.x + 26,
-          top: cursorPosition.y - 24,
+          width: `${isDarkMode ? 180 : 140}px`,
+          height: `${isDarkMode ? 180 : 140}px`,
+          left: cursorPosition ? `${cursorPosition.x + 26}px` : "calc(50vw + 26px)",
+          top: cursorPosition ? `${cursorPosition.y - 24}px` : "calc(50vh - 24px)",
           transform: 'translate(-50%, -50%)',
           background: isDarkMode
             ? 'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(186,230,253,0.3) 30%, transparent 70%)'
@@ -515,6 +589,7 @@ export default function Home() {
         options={isDarkMode ? darkParticleOptions : lightParticleOptions}
         className="fixed inset-0 -z-40"
       />
+      <ChristmasHandTracking onShapeChange={updateHolidayShape} />
 
 
       <main className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8 md:py-16 flex flex-col gap-8 sm:gap-14 md:gap-24 pt-16 sm:pt-10">

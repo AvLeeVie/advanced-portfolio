@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ThemeSwitch from "../components/ThemeSwitch";
+import ChristmasThemeToggle from "../components/ChristmasThemeToggle";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,8 +36,12 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col overflow-x-hidden">
         <div className="fixed top-0 right-0 z-50 p-3 sm:p-4 md:p-5">
-          <ThemeSwitch />
+          <div className="flex flex-col items-end gap-3">
+            <ThemeSwitch />
+            <ChristmasThemeToggle />
+          </div>
         </div>
+        <div className="christmas-theme-overlay" aria-hidden="true" />
         <div className="w-full">{children}</div>
       </body>
     </html>
