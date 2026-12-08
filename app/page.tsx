@@ -10,8 +10,11 @@ import { motion, useInView } from 'framer-motion';
 import ChristmasHandTracking from '../components/ChristmasHandTracking';
 import { createChristmasField, type ChristmasShape } from '../components/christmasShapes';
 
+const christmasLightColors = ["#ef4444", "#fde68a", "#22c55e", "#f8fafc"];
+
 export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isChristmasTheme, setIsChristmasTheme] = useState(false);
   const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number } | null>(null);
   const [isCursorActive, setIsCursorActive] = useState(true);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,18 @@ export default function Home() {
     };
     window.addEventListener("theme-change", handler as EventListener);
     return () => window.removeEventListener("theme-change", handler as EventListener);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncSeasonalTheme = () => {
+      setIsChristmasTheme(root.getAttribute("data-seasonal-theme") === "christmas");
+    };
+    const observer = new MutationObserver(syncSeasonalTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-seasonal-theme"] });
+    syncSeasonalTheme();
+
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -377,6 +392,11 @@ export default function Home() {
       positions.needsUpdate = true;
       if (holidayField) {
         colorAttribute.needsUpdate = true;
+        const tiltDifference = Math.atan2(
+          Math.sin(-0.12 - points.rotation.x),
+          Math.cos(-0.12 - points.rotation.x),
+        );
+        points.rotation.x += tiltDifference * 0.08;
         points.rotation.y += 0.0022;
       } else {
         points.rotation.y += 0.0022;
@@ -502,6 +522,38 @@ export default function Home() {
     detectRetina: true,
   };
 
+  const christmasParticleOptions = {
+    background: { color: { value: "transparent" } },
+    fpsLimit: 60,
+    particles: {
+      color: { value: ["#ffffff", "#e0f2fe", "#bae6fd"] },
+      move: {
+        enable: true,
+        direction: "bottom" as const,
+        random: true,
+        speed: 0.8,
+        straightLines: { enable: false },
+        outModes: { default: "out" as const },
+      },
+      number: { value: 60, density: { enable: true, area: 750 } },
+      opacity: { value: { min: 0.45, max: 0.95 } },
+      rotate: { enable: true, direction: "random" as const, animation: { enable: true, speed: 1.2 } },
+      shape: {
+        type: ["char"],
+        options: {
+          char: {
+            value: ["❄", "❅", "❆", "❉", "❋"],
+            font: "sans-serif",
+            weight: "400",
+            style: "normal",
+          },
+        },
+      },
+      size: { value: { min: 5, max: 13 } },
+    },
+    detectRetina: true,
+  };
+
   const revealVariants = {
     hidden: { opacity: 0, y: 50 },
     visible: { opacity: 1, y: 0 }
@@ -586,7 +638,7 @@ export default function Home() {
       <Particles
         id="tsparticles"
         init={particlesInit}
-        options={isDarkMode ? darkParticleOptions : lightParticleOptions}
+        options={isChristmasTheme ? christmasParticleOptions : isDarkMode ? darkParticleOptions : lightParticleOptions}
         className="fixed inset-0 -z-40"
       />
       <ChristmasHandTracking onShapeChange={updateHolidayShape} />
@@ -607,7 +659,7 @@ export default function Home() {
           >
             <div className="w-full flex-1 lg:max-w-[34%] self-center text-center lg:text-right space-y-3 sm:space-y-6 lg:flex lg:flex-col lg:justify-center lg:-mt-16">
             <h2 className={`text-2xl sm:text-3xl font-black transition-colors ${isDarkMode ? 'duration-[300ms] text-white' : 'duration-[2000ms] text-slate-800'}`}>The Engineer</h2>
-            <p className={`font-sans text-sm sm:text-base leading-7 transition-colors border-r-0 sm:border-r-4 pr-0 sm:pr-4 ${isDarkMode ? 'duration-[300ms] text-cyan-400 sm:border-cyan-500' : 'duration-[2000ms] text-slate-800 sm:border-blue-500'}`}>
+            <p className={`font-sans text-sm sm:text-base leading-7 transition-colors border-r-0 sm:border-r-4 pr-0 sm:pr-4 ${isDarkMode ? 'duration-[300ms] text-cyan-400 sm:border-cyan-500' : 'duration-[2000ms] text-slate-800 sm:border-blue-500'} ${isChristmasTheme ? 'christmas-accent-line christmas-accent-line-right' : ''}`}>
               BS Computer Science
               <br/>Godot 4 Developer
               <br/>Interactive Media Specialist
@@ -619,11 +671,40 @@ export default function Home() {
           
           <div className="shrink-0 flex flex-col items-center justify-center gap-3 overflow-visible">
             <div className="relative overflow-visible">
-              <div className={`absolute -inset-3 sm:-inset-4 rounded-full border-2 border-dashed animate-[spin_10s_linear_infinite] transition-colors ${isDarkMode ? 'duration-[300ms] border-cyan-500/50' : 'duration-[2000ms] border-blue-400'}`}></div>
-              <div className={`absolute -inset-6 sm:-inset-8 rounded-full border-2 border-dotted animate-[spin_15s_linear_infinite_reverse] opacity-50 transition-colors ${isDarkMode ? 'duration-[300ms] border-sky-400/50' : 'duration-[2000ms] border-blue-300'}`}></div>
-              <div className={`relative w-40 h-40 sm:w-56 sm:h-56 md:w-72 md:h-72 rounded-full overflow-hidden border-4 z-10 flex items-center justify-center transition-all ${isDarkMode ? 'duration-[300ms] border-cyan-600 shadow-[0_0_60px_rgba(14,165,233,0.5)] bg-slate-900' : 'duration-[2000ms] border-blue-600 shadow-[0_0_40px_rgba(59,130,246,0.6)] bg-slate-100'}`}>
+              {!isChristmasTheme && (
+                <>
+                  <div className={`absolute -inset-3 sm:-inset-4 rounded-full border-2 border-dashed animate-[spin_10s_linear_infinite] transition-colors ${isDarkMode ? 'duration-[300ms] border-cyan-500/50' : 'duration-[2000ms] border-blue-400'}`}></div>
+                  <div className={`absolute -inset-6 sm:-inset-8 rounded-full border-2 border-dotted animate-[spin_15s_linear_infinite_reverse] opacity-50 transition-colors ${isDarkMode ? 'duration-[300ms] border-sky-400/50' : 'duration-[2000ms] border-blue-300'}`}></div>
+                </>
+              )}
+              <div className={`relative w-40 h-40 sm:w-56 sm:h-56 md:w-72 md:h-72 rounded-full overflow-hidden border-4 z-10 flex items-center justify-center transition-all ${isChristmasTheme ? 'duration-300 border-amber-300 shadow-[0_0_40px_rgba(239,68,68,0.35),0_0_60px_rgba(34,197,94,0.3)] bg-slate-900' : isDarkMode ? 'duration-[300ms] border-cyan-600 shadow-[0_0_60px_rgba(14,165,233,0.5)] bg-slate-900' : 'duration-[2000ms] border-blue-600 shadow-[0_0_40px_rgba(59,130,246,0.6)] bg-slate-100'}`}>
                 <Image src="/dustin-profile.jpg" alt="Dustin Lee A. Oliganga" width={300} height={300} className="w-full h-full object-cover"/>
               </div>
+              {isChristmasTheme && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute -inset-3 z-20 overflow-visible"
+                  style={{ width: "calc(100% + 1.5rem)", height: "calc(100% + 1.5rem)" }}
+                >
+                  <circle cx="50" cy="50" r="48" fill="none" stroke="#166534" strokeWidth="1.5" />
+                  {Array.from({ length: 24 }, (_, index) => {
+                    const angle = (index / 24) * Math.PI * 2 - Math.PI / 2;
+                    return (
+                      <circle
+                        key={index}
+                        className="christmas-photo-bulb"
+                        cx={50 + Math.cos(angle) * 48}
+                        cy={50 + Math.sin(angle) * 48}
+                        r="2.1"
+                        fill={christmasLightColors[index % christmasLightColors.length]}
+                        style={{ animationDelay: `${index * 0.08}s` }}
+                      />
+                    );
+                  })}
+                </svg>
+              )}
             </div>
             <div className="text-center px-2">
               <p className="hero-name text-xl sm:text-2xl md:text-4xl lg:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-500 break-words">Dustin Lee A. Oliganga</p>
@@ -632,7 +713,7 @@ export default function Home() {
 
           <div className="w-full flex-1 lg:max-w-[34%] self-center text-center lg:text-left space-y-3 sm:space-y-6 lg:flex lg:flex-col lg:justify-center lg:-mt-16">
             <h2 className={`text-2xl sm:text-3xl font-black tracking-tighter transition-colors ${isDarkMode ? 'duration-[300ms] text-white' : 'duration-[2000ms] text-slate-800'}`}>The Leader</h2>
-            <p className={`font-sans text-sm sm:text-base leading-7 transition-colors border-l-0 sm:border-l-4 pl-0 sm:pl-4 ${isDarkMode ? 'duration-[300ms] text-cyan-400 sm:border-cyan-500' : 'duration-[2000ms] text-slate-800 sm:border-blue-500'}`}>
+            <p className={`font-sans text-sm sm:text-base leading-7 transition-colors border-l-0 sm:border-l-4 pl-0 sm:pl-4 ${isDarkMode ? 'duration-[300ms] text-cyan-400 sm:border-cyan-500' : 'duration-[2000ms] text-slate-800 sm:border-blue-500'} ${isChristmasTheme ? 'christmas-accent-line christmas-accent-line-left' : ''}`}>
               Former CSS Mayor
               <br/>Former CITE Congressman
               <br/>Former Student Adviser CSS
@@ -652,12 +733,12 @@ export default function Home() {
           exit="hidden"
           variants={revealVariants}
           transition={{ duration: 0.75, ease: "easeInOut" }}
-          className={`scroll-mt-28 backdrop-blur-xl p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border shadow-2xl relative overflow-hidden group transition-all ${isDarkMode ? 'duration-[300ms] bg-slate-900/55 border-blue-900/50' : 'duration-[2000ms] bg-white/60 border-slate-200/70'}`}
+          className={`scroll-mt-28 backdrop-blur-xl p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border shadow-2xl relative overflow-hidden group transition-all ${isDarkMode ? 'duration-[300ms] bg-slate-900/55 border-blue-900/50' : 'duration-[2000ms] bg-white/60 border-slate-200/70'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}
         >
-          <div className={`absolute top-0 left-0 w-full h-1 group-hover:scale-x-110 transition-transform duration-1000 origin-left ${isDarkMode ? 'bg-gradient-to-r from-cyan-600 to-blue-500' : 'bg-gradient-to-r from-blue-400 to-blue-600'}`}></div>
+          <div className={`absolute top-0 left-0 w-full h-1 group-hover:scale-x-110 transition-transform duration-1000 origin-left ${isChristmasTheme ? 'bg-gradient-to-r from-red-500 via-amber-300 to-green-600' : isDarkMode ? 'bg-gradient-to-r from-cyan-600 to-blue-500' : 'bg-gradient-to-r from-blue-400 to-blue-600'}`}></div>
           <h3 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>01. Projects & Experience</h3>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'}`}>
+            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <p className={`text-xs uppercase tracking-[0.25em] mb-2 ${isDarkMode ? 'text-cyan-400/80' : 'text-blue-500'}`}>01</p>
@@ -670,7 +751,7 @@ export default function Home() {
               </p>
             </article>
 
-            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'}`}>
+            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <p className={`text-xs uppercase tracking-[0.25em] mb-2 ${isDarkMode ? 'text-cyan-400/80' : 'text-blue-500'}`}>02</p>
@@ -683,7 +764,7 @@ export default function Home() {
               </p>
             </article>
 
-            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'}`}>
+            <article className={`theme-box border p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-[2000ms] backdrop-blur-md ${isDarkMode ? 'bg-slate-800/40 border-blue-900/30 shadow-[0_0_40px_rgba(14,165,233,0.08)]' : 'bg-white/70 border-slate-300/70 shadow-[0_20px_50px_-30px_rgba(14,165,233,0.45)]'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <p className={`text-xs uppercase tracking-[0.25em] mb-2 ${isDarkMode ? 'text-cyan-400/80' : 'text-blue-500'}`}>03</p>
@@ -724,7 +805,7 @@ export default function Home() {
           <h3 className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-6 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>03. Achievements</h3>
           <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1.4fr_0.9fr]">
             <div className="grid gap-6">
-              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'}`}>
+              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
                 <h4 className={`text-lg font-bold mb-4 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>Education</h4>
                 <div className={`space-y-3 font-sans text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
                   <p><span className="font-semibold">BS Computer Science</span> — Nueva Vizcaya State University (NVSU), Bayombong, Nueva Vizcaya | 2023 – Present</p>
@@ -734,14 +815,14 @@ export default function Home() {
                 </div>
               </section>
 
-              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'}`}>
+              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
                 <h4 className={`text-lg font-bold mb-4 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>Qualifications</h4>
                 <p className={`font-sans text-sm leading-7 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
                   A dynamic, visionary, and results-driven student leader with a deep-rooted commitment to service and excellence. Grounded in an empathetic leadership style, I bridge technical innovation and social responsibility while managing high-level governance roles and international technical engagements.
                 </p>
               </section>
 
-              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'}`}>
+              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <h4 className={`text-lg font-bold mb-4 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>Leadership & Experience</h4>
@@ -765,7 +846,7 @@ export default function Home() {
                 </div>
               </section>
 
-              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'}`}>
+              <section className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
                 <h4 className={`text-lg font-bold mb-4 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>Conferences & Seminars</h4>
                 <div className={`grid gap-6 sm:grid-cols-2 font-sans text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
                   <div>
@@ -790,7 +871,7 @@ export default function Home() {
             </div>
 
             <aside className="space-y-6">
-              <div className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'}`}>
+              <div className={`theme-box p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border transition-all duration-[2000ms] ${isDarkMode ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-blue-950' : 'bg-gradient-to-br from-white to-blue-50 border-slate-200'} ${isChristmasTheme ? 'christmas-lit-project' : ''}`}>
                 <h4 className={`text-lg font-bold mb-4 transition-colors ${isDarkMode ? 'duration-[300ms] text-cyan-400' : 'duration-[2000ms] text-blue-600'}`}>Volunteerism & Activities</h4>
                 <ul className={`space-y-3 font-sans text-sm leading-6 ${isDarkMode ? 'text-slate-300' : 'text-slate-900'}`}>
                   <li>Participant / Volunteer DAR Pelikularyo | 2025 – 2026</li>
